@@ -296,3 +296,40 @@ export function getLocalizedCeiling(utc, timePrefs) {
   }
   return startOfDay.add(1, 'day').toDate();
 }
+
+/**
+ * formatTimeAgo
+ * @param {String} pastUtcDate - Past UTC date string to compare with current date
+ * @param {Object} timePrefs - object containing timezoneAware Boolean and timezoneName String
+ * @param {String} [dateFormat] - optional moment format string for dates over 30 days; default is 'YYYY-MM-DD'
+ *
+ * @return {String} formatted time-ago message: "Today", "Yesterday", "x days ago", or formatted date
+ */
+export function formatTimeAgo(pastUtcDate, timePrefs, dateFormat = 'YYYY-MM-DD') {
+  if (!pastUtcDate) {
+    throw new Error('`pastUtcDate` is required!');
+  }
+  
+  // Get the end of day date for the past date using getLocalizedCeiling
+  const pastEndOfDay = getLocalizedCeiling(pastUtcDate, timePrefs);
+  
+  // Get current date and set to end of day for comparison
+  const timezone = getTimezoneFromTimePrefs(timePrefs);
+  const currentEndOfDay = moment().tz(timezone).endOf('day').toDate();
+  
+  // Calculate difference in days
+  const pastMoment = moment(pastEndOfDay);
+  const currentMoment = moment(currentEndOfDay);
+  const daysDiff = currentMoment.diff(pastMoment, 'days');
+  
+  if (daysDiff === 0) {
+    return 'Today';
+  } else if (daysDiff === 1) {
+    return 'Yesterday';
+  } else if (daysDiff > 1 && daysDiff <= 30) {
+    return `${daysDiff} days ago`;
+  } else {
+    // More than 30 days ago, return formatted date
+    return moment(pastEndOfDay).format(dateFormat);
+  }
+}
